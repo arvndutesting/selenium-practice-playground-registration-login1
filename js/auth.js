@@ -9,7 +9,7 @@
     const requestedNext = params.get('next');
 
     const allowedPages = [
-        'index.html',
+        'forms.html',
         'alerts.html',
         'calendar.html',
         'interactions.html',
@@ -18,7 +18,7 @@
 
     const safeNext = allowedPages.includes(requestedNext)
         ? requestedNext
-        : 'index.html';
+        : 'forms.html';
 
     function show(which) {
         const reg = which === 'register';

@@ -6,7 +6,7 @@
 
     if (error || !data.session) {
         const currentPage =
-            location.pathname.split('/').pop() || 'index.html';
+            location.pathname.split('/').pop() || 'forms.html';
 
         location.replace(
             'auth.html?next=' + encodeURIComponent(currentPage)
