@@ -423,3 +423,136 @@ document.querySelectorAll('.scenario').forEach(card=>{
     if(control && !control.value) setPreview(card,'Start typing…','hint');
   });
 })();
+
+/* SUPABASE: AUTOMATIC SCENARIO PROGRESS TRACKING */
+(() => {
+  const client = window.supabaseClient;
+  if (!client) {
+    console.error('Supabase client not found');
+    return;
+  }
+
+  let currentUser = null;
+  const completed = new Set();
+
+  function showCompleted(card) {
+    card.classList.add('is-completed');
+
+    let badge = card.querySelector('.progress-completed');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'progress-completed';
+      badge.textContent = '✓ Completed';
+      badge.style.cssText =
+        'display:inline-block;background:#dcfce7;color:#166534;' +
+        'padding:5px 10px;border-radius:20px;font-size:12px;' +
+        'font-weight:600;margin:8px 0;';
+      const heading = card.querySelector('h2,h3,h4');
+      if (heading) heading.insertAdjacentElement('afterend', badge);
+      else card.prepend(badge);
+    }
+
+    const feedback = card.querySelector('.feedback-text');
+    if (feedback) feedback.textContent = '✓ Completed — progress saved to your account';
+  }
+
+  async function saveProgress(card) {
+    const scenarioId = card.dataset.scenario;
+    if (!currentUser || !scenarioId || completed.has(scenarioId)) return;
+
+    const { error } = await client
+      .from('scenario_progress')
+      .upsert(
+        {
+          user_id: currentUser.id,
+          scenario_id: scenarioId
+        },
+        {
+          onConflict: 'user_id,scenario_id',
+          ignoreDuplicates: true
+        }
+      );
+
+    if (error) {
+      console.error('Could not save scenario progress:', error);
+      return;
+    }
+
+    completed.add(scenarioId);
+    showCompleted(card);
+  }
+
+  async function initializeProgress() {
+    const { data, error: userError } = await client.auth.getUser();
+
+    if (userError || !data.user) return;
+    currentUser = data.user;
+
+    const { data: rows, error } = await client
+      .from('scenario_progress')
+      .select('scenario_id')
+      .eq('user_id', currentUser.id);
+
+    if (error) {
+      console.error('Could not load scenario progress:', error);
+      return;
+    }
+
+    (rows || []).forEach(row => completed.add(row.scenario_id));
+
+    document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
+      if (completed.has(card.dataset.scenario)) showCompleted(card);
+    });
+  }
+
+  // Text, date, number, range, color and other input controls
+  document.addEventListener('input', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    const el = event.target;
+
+    if (!card || !el.matches('input,textarea')) return;
+    if (el.type === 'file' || el.type === 'checkbox' || el.type === 'radio') return;
+    if (String(el.value).trim()) saveProgress(card);
+  });
+
+  // Dropdowns, checkboxes, radio buttons and file selection
+  document.addEventListener('change', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    const el = event.target;
+
+    if (!card || !el.matches('input,select,textarea')) return;
+
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      if (el.checked) saveProgress(card);
+    } else if (el.type === 'file') {
+      if (el.files && el.files.length) saveProgress(card);
+    } else if (String(el.value).trim()) {
+      saveProgress(card);
+    }
+  });
+
+  // Button-based scenarios
+  document.addEventListener('click', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    const button = event.target.closest('button');
+
+    if (card && button && !button.disabled) {
+      saveProgress(card);
+    }
+  });
+
+  // Form scenarios
+  document.addEventListener('submit', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    if (card) saveProgress(card);
+  });
+
+  // Drag-and-drop scenarios
+  document.addEventListener('drop', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    if (card) saveProgress(card);
+  });
+
+  initializeProgress();
+})();
+
