@@ -32,3 +32,10 @@ body.auth-page{background:#f6f8f3}
 .art-star{color:#d5e8d1}
 .auth-tabs{background:#edf3ec}
 .auth-security span{color:#4d9b74}
+.show-password{
+  padding:6px 9px;
+  border-radius:7px;
+  background:#edf3ec;
+  color:#236546;
+}
+.show-password:hover{background:#dcebdd}

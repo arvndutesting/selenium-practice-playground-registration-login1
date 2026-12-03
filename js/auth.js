@@ -43,8 +43,11 @@
     document.querySelectorAll('[data-toggle]').forEach(button => {
         button.onclick = () => {
             const field = $(button.dataset.toggle);
-            field.type = field.type === 'password' ? 'text' : 'password';
-            button.textContent = field.type === 'password' ? 'Show' : 'Hide';
+            const showPassword = field.type === 'password';
+            field.type = showPassword ? 'text' : 'password';
+            button.textContent = showPassword ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', `${showPassword ? 'Hide' : 'Show'} password`);
+            button.setAttribute('aria-pressed', String(showPassword));
         };
     });
 

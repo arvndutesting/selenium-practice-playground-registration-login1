@@ -424,6 +424,23 @@ document.querySelectorAll('.scenario').forEach(card=>{
   });
 })();
 
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-password-toggle]');
+  if (!button) return;
+
+  const field = document.getElementById(button.dataset.passwordToggle);
+  if (!field) {
+    console.error('Password toggle target was not found');
+    return;
+  }
+
+  const showPassword = field.type === 'password';
+  field.type = showPassword ? 'text' : 'password';
+  button.textContent = showPassword ? 'Hide' : 'Show';
+  button.setAttribute('aria-label', `${showPassword ? 'Hide' : 'Show'} password`);
+  button.setAttribute('aria-pressed', String(showPassword));
+});
+
 /* SUPABASE: AUTOMATIC SCENARIO PROGRESS TRACKING */
 (() => {
   const totalScenarios = 60;
