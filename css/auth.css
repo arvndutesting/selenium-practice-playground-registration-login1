@@ -8,8 +8,12 @@ body.auth-page{background:#f6f8f3}
     linear-gradient(145deg,#183d30 0%,#205540 55%,#326a50 100%);
 }
 .auth-brand .brand-mark{
-  background:linear-gradient(145deg,#237555,#47a475);
-  box-shadow:0 8px 24px rgba(17,12,53,.38);
+  background:linear-gradient(145deg,#5fbd81 0%,#318b5e 46%,#18583c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -4px 6px rgba(8,52,32,.32),
+    0 4px 0 #164a34,
+    0 10px 19px rgba(8,31,20,.4);
 }
 .auth-tab.active{color:#236546}
 .auth-card input:focus{border-color:#5b9c73;box-shadow:0 0 0 3px rgba(40,122,93,.12)}

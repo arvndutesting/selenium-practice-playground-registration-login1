@@ -447,12 +447,15 @@ document.addEventListener('click', event => {
   const client = window.supabaseClient;
   const progressPanel = document.querySelector('[data-user-progress]');
   const completed = new Set();
+  const localCompleted = new Set();
+  const serverCompleted = new Set();
   const inProgress = new Set();
   const pendingStarted = new Set();
   const pendingCompletion = new Map();
   const saving = new Set();
   let currentUser = null;
   let storageKey = null;
+  let completionStorageKey = null;
 
   if (!client) {
     console.error('Supabase client not found');
@@ -498,6 +501,41 @@ document.addEventListener('click', event => {
     }
   }
 
+  function persistCompleted() {
+    if (!completionStorageKey) return;
+
+    try {
+      localStorage.setItem(completionStorageKey, JSON.stringify([...localCompleted]));
+    } catch (error) {
+      console.error('Could not save completed scenarios locally:', error);
+    }
+  }
+
+  function restoreCompleted() {
+    if (!completionStorageKey) return;
+
+    try {
+      const saved = localStorage.getItem(completionStorageKey);
+      if (!saved) return;
+
+      const ids = JSON.parse(saved);
+      if (!Array.isArray(ids)) {
+        console.error('Saved completed scenario data is not an array');
+        return;
+      }
+
+      ids.forEach(value => {
+        const id = normalizeScenarioId(value);
+        if (id) {
+          completed.add(id);
+          localCompleted.add(id);
+        }
+      });
+    } catch (error) {
+      console.error('Could not restore completed scenarios:', error);
+    }
+  }
+
   function restoreInProgress() {
     if (!storageKey) return;
 
@@ -530,7 +568,7 @@ document.addEventListener('click', event => {
     updateProgress();
   }
 
-  function showCompleted(card) {
+  function showCompleted(card, message = '✓ Completed — progress synced to your account') {
     card.classList.add('is-completed');
 
     let badge = card.querySelector('.progress-completed');
@@ -538,30 +576,17 @@ document.addEventListener('click', event => {
       badge = document.createElement('span');
       badge.className = 'progress-completed';
       badge.textContent = '✓ Completed';
-      badge.style.cssText =
-        'display:inline-block;background:#dcfce7;color:#166534;' +
-        'padding:5px 10px;border-radius:20px;font-size:12px;' +
-        'font-weight:600;margin:8px 0;';
       const heading = card.querySelector('h2,h3,h4');
       if (heading) heading.insertAdjacentElement('afterend', badge);
       else card.prepend(badge);
     }
 
     const feedback = card.querySelector('.feedback-text');
-    if (feedback) feedback.textContent = '✓ Completed — progress saved to your account';
+    if (feedback) feedback.textContent = message;
   }
 
-  async function saveProgress(card) {
-    const scenarioId = normalizeScenarioId(card?.dataset.scenario);
-    if (!scenarioId || completed.has(scenarioId)) return;
-
-    markInProgress(card);
-    if (!currentUser) {
-      pendingCompletion.set(scenarioId, card);
-      return;
-    }
-
-    if (saving.has(scenarioId)) return;
+  async function syncScenario(scenarioId, card) {
+    if (!currentUser || serverCompleted.has(scenarioId) || saving.has(scenarioId)) return;
     saving.add(scenarioId);
 
     try {
@@ -570,7 +595,7 @@ document.addEventListener('click', event => {
         .upsert(
           {
             user_id: currentUser.id,
-            scenario_id: card.dataset.scenario
+            scenario_id: scenarioId
           },
           {
             onConflict: 'user_id,scenario_id',
@@ -580,37 +605,68 @@ document.addEventListener('click', event => {
 
       if (error) {
         console.error('Could not save scenario progress:', error);
+        if (card) showCompleted(card, 'Completed on this device — account sync failed');
         return;
       }
 
+      serverCompleted.add(scenarioId);
       completed.add(scenarioId);
       inProgress.delete(scenarioId);
+      localCompleted.delete(scenarioId);
       pendingCompletion.delete(scenarioId);
-      showCompleted(card);
+      if (card) showCompleted(card);
+      persistCompleted();
       persistInProgress();
       updateProgress();
     } catch (error) {
       console.error('Saving scenario progress failed:', error);
+      if (card) showCompleted(card, 'Completed on this device — account sync failed');
     } finally {
       saving.delete(scenarioId);
     }
   }
 
+  async function saveProgress(card) {
+    const scenarioId = normalizeScenarioId(card?.dataset.scenario);
+    if (!scenarioId) return;
+    if (serverCompleted.has(scenarioId)) {
+      showCompleted(card);
+      return;
+    }
+
+    completed.add(scenarioId);
+    inProgress.delete(scenarioId);
+    localCompleted.add(scenarioId);
+    persistCompleted();
+    persistInProgress();
+    showCompleted(card, 'Completed — syncing to your account…');
+    updateProgress();
+
+    if (!currentUser) {
+      pendingCompletion.set(scenarioId, card);
+      return;
+    }
+
+    await syncScenario(scenarioId, card);
+  }
+
   async function initializeProgress() {
     try {
-      const { data, error: userError } = await client.auth.getUser();
+      const { data, error: userError } = await client.auth.getSession();
       if (userError) {
         console.error('Could not identify the signed-in user:', userError);
         updateProgress();
         return;
       }
-      if (!data.user) {
+      if (!data.session?.user) {
         updateProgress();
         return;
       }
 
-      currentUser = data.user;
+      currentUser = data.session.user;
       storageKey = `selenium-lab-in-progress:${currentUser.id}`;
+      completionStorageKey = `selenium-lab-completed:${currentUser.id}`;
+      restoreCompleted();
       restoreInProgress();
       pendingStarted.forEach(id => inProgress.add(id));
 
@@ -621,28 +677,61 @@ document.addEventListener('click', event => {
 
       if (error) {
         console.error('Could not load scenario progress:', error);
+        document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
+          const id = normalizeScenarioId(card.dataset.scenario);
+          if (id && completed.has(id)) {
+            showCompleted(card, 'Completed on this device — account sync unavailable');
+          }
+        });
         updateProgress();
         return;
       }
 
       (rows || []).forEach(row => {
         const id = normalizeScenarioId(row.scenario_id);
-        if (id) completed.add(id);
+        if (id) {
+          completed.add(id);
+          serverCompleted.add(id);
+        }
       });
 
       completed.forEach(id => inProgress.delete(id));
+      serverCompleted.forEach(id => localCompleted.delete(id));
       document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
         const id = normalizeScenarioId(card.dataset.scenario);
-        if (id && completed.has(id)) showCompleted(card);
+        if (id && completed.has(id)) {
+          showCompleted(
+            card,
+            localCompleted.has(id)
+              ? 'Completed on this device — syncing to your account…'
+              : undefined
+          );
+        }
       });
       persistInProgress();
+      persistCompleted();
       updateProgress();
 
+      for (const id of [...localCompleted]) {
+        const card = document.querySelector(`.scenario[data-scenario="${id}"]`);
+        await syncScenario(id, card);
+      }
       for (const [id, card] of pendingCompletion) {
-        if (!completed.has(id)) await saveProgress(card);
+        await syncScenario(id, card);
       }
     } catch (error) {
       console.error('Could not initialize scenario progress:', error);
+      document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
+        const id = normalizeScenarioId(card.dataset.scenario);
+        if (id && completed.has(id)) {
+          showCompleted(
+            card,
+            serverCompleted.has(id)
+              ? undefined
+              : 'Completed on this device — account sync unavailable'
+          );
+        }
+      });
       updateProgress();
     }
   }
@@ -653,7 +742,11 @@ document.addEventListener('click', event => {
 
     const card = el.closest('.scenario[data-scenario]');
     if (!card || ['file', 'checkbox', 'radio'].includes(el.type)) return;
-    if (String(el.value).trim()) markInProgress(card);
+    if (String(el.value).trim()) {
+      const id = normalizeScenarioId(card.dataset.scenario);
+      if (id && !completed.has(id)) saveProgress(card);
+      else if (!id) markInProgress(card);
+    }
   });
 
   document.addEventListener('change', event => {
