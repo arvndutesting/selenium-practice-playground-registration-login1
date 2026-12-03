@@ -426,14 +426,92 @@ document.querySelectorAll('.scenario').forEach(card=>{
 
 /* SUPABASE: AUTOMATIC SCENARIO PROGRESS TRACKING */
 (() => {
+  const totalScenarios = 60;
   const client = window.supabaseClient;
+  const progressPanel = document.querySelector('[data-user-progress]');
+  const completed = new Set();
+  const inProgress = new Set();
+  const pendingStarted = new Set();
+  const pendingCompletion = new Map();
+  const saving = new Set();
+  let currentUser = null;
+  let storageKey = null;
+
   if (!client) {
     console.error('Supabase client not found');
     return;
   }
 
-  let currentUser = null;
-  const completed = new Set();
+  function normalizeScenarioId(value) {
+    const id = Number(value);
+    if (!Number.isInteger(id) || id < 1 || id > totalScenarios) return null;
+    return String(id).padStart(2, '0');
+  }
+
+  function updateProgress() {
+    if (!progressPanel) return;
+
+    const completedCount = Math.min(completed.size, totalScenarios);
+    const inProgressCount = [...inProgress].filter(id => !completed.has(id)).length;
+    const percent = Math.round(completedCount / totalScenarios * 100);
+    const completedValue = progressPanel.querySelector('[data-progress-completed]');
+    const inProgressValue = progressPanel.querySelector('[data-progress-in-progress]');
+    const percentValue = progressPanel.querySelector('[data-progress-percent]');
+    const track = progressPanel.querySelector('[role="progressbar"]');
+    const fill = progressPanel.querySelector('[data-progress-fill]');
+
+    if (completedValue) completedValue.textContent = String(completedCount);
+    if (inProgressValue) inProgressValue.textContent = String(inProgressCount);
+    if (percentValue) percentValue.textContent = `${percent}%`;
+    if (track) {
+      track.setAttribute('aria-valuenow', String(completedCount));
+      track.setAttribute('aria-valuetext', `${completedCount} of ${totalScenarios} scenarios completed`);
+    }
+    if (fill) fill.style.width = `${percent}%`;
+  }
+
+  function persistInProgress() {
+    if (!storageKey) return;
+
+    try {
+      const activeIds = [...inProgress].filter(id => !completed.has(id));
+      localStorage.setItem(storageKey, JSON.stringify(activeIds));
+    } catch (error) {
+      console.error('Could not save in-progress scenarios locally:', error);
+    }
+  }
+
+  function restoreInProgress() {
+    if (!storageKey) return;
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) return;
+
+      const ids = JSON.parse(saved);
+      if (!Array.isArray(ids)) {
+        console.error('Saved in-progress scenario data is not an array');
+        return;
+      }
+
+      ids.forEach(value => {
+        const id = normalizeScenarioId(value);
+        if (id) inProgress.add(id);
+      });
+    } catch (error) {
+      console.error('Could not restore in-progress scenarios:', error);
+    }
+  }
+
+  function markInProgress(card) {
+    const id = normalizeScenarioId(card?.dataset.scenario);
+    if (!id || completed.has(id) || inProgress.has(id)) return;
+
+    inProgress.add(id);
+    if (!currentUser) pendingStarted.add(id);
+    else persistInProgress();
+    updateProgress();
+  }
 
   function showCompleted(card) {
     card.classList.add('is-completed');
@@ -457,70 +535,116 @@ document.querySelectorAll('.scenario').forEach(card=>{
   }
 
   async function saveProgress(card) {
-    const scenarioId = card.dataset.scenario;
-    if (!currentUser || !scenarioId || completed.has(scenarioId)) return;
+    const scenarioId = normalizeScenarioId(card?.dataset.scenario);
+    if (!scenarioId || completed.has(scenarioId)) return;
 
-    const { error } = await client
-      .from('scenario_progress')
-      .upsert(
-        {
-          user_id: currentUser.id,
-          scenario_id: scenarioId
-        },
-        {
-          onConflict: 'user_id,scenario_id',
-          ignoreDuplicates: true
-        }
-      );
-
-    if (error) {
-      console.error('Could not save scenario progress:', error);
+    markInProgress(card);
+    if (!currentUser) {
+      pendingCompletion.set(scenarioId, card);
       return;
     }
 
-    completed.add(scenarioId);
-    showCompleted(card);
+    if (saving.has(scenarioId)) return;
+    saving.add(scenarioId);
+
+    try {
+      const { error } = await client
+        .from('scenario_progress')
+        .upsert(
+          {
+            user_id: currentUser.id,
+            scenario_id: card.dataset.scenario
+          },
+          {
+            onConflict: 'user_id,scenario_id',
+            ignoreDuplicates: true
+          }
+        );
+
+      if (error) {
+        console.error('Could not save scenario progress:', error);
+        return;
+      }
+
+      completed.add(scenarioId);
+      inProgress.delete(scenarioId);
+      pendingCompletion.delete(scenarioId);
+      showCompleted(card);
+      persistInProgress();
+      updateProgress();
+    } catch (error) {
+      console.error('Saving scenario progress failed:', error);
+    } finally {
+      saving.delete(scenarioId);
+    }
   }
 
   async function initializeProgress() {
-    const { data, error: userError } = await client.auth.getUser();
+    try {
+      const { data, error: userError } = await client.auth.getUser();
+      if (userError) {
+        console.error('Could not identify the signed-in user:', userError);
+        updateProgress();
+        return;
+      }
+      if (!data.user) {
+        updateProgress();
+        return;
+      }
 
-    if (userError || !data.user) return;
-    currentUser = data.user;
+      currentUser = data.user;
+      storageKey = `selenium-lab-in-progress:${currentUser.id}`;
+      restoreInProgress();
+      pendingStarted.forEach(id => inProgress.add(id));
 
-    const { data: rows, error } = await client
-      .from('scenario_progress')
-      .select('scenario_id')
-      .eq('user_id', currentUser.id);
+      const { data: rows, error } = await client
+        .from('scenario_progress')
+        .select('scenario_id')
+        .eq('user_id', currentUser.id);
 
-    if (error) {
-      console.error('Could not load scenario progress:', error);
-      return;
+      if (error) {
+        console.error('Could not load scenario progress:', error);
+        updateProgress();
+        return;
+      }
+
+      (rows || []).forEach(row => {
+        const id = normalizeScenarioId(row.scenario_id);
+        if (id) completed.add(id);
+      });
+
+      completed.forEach(id => inProgress.delete(id));
+      document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
+        const id = normalizeScenarioId(card.dataset.scenario);
+        if (id && completed.has(id)) showCompleted(card);
+      });
+      persistInProgress();
+      updateProgress();
+
+      for (const [id, card] of pendingCompletion) {
+        if (!completed.has(id)) await saveProgress(card);
+      }
+    } catch (error) {
+      console.error('Could not initialize scenario progress:', error);
+      updateProgress();
     }
-
-    (rows || []).forEach(row => completed.add(row.scenario_id));
-
-    document.querySelectorAll('.scenario[data-scenario]').forEach(card => {
-      if (completed.has(card.dataset.scenario)) showCompleted(card);
-    });
   }
 
-  // Text, date, number, range, color and other input controls
   document.addEventListener('input', event => {
-    const card = event.target.closest('.scenario[data-scenario]');
     const el = event.target;
+    if (!el.matches('input,textarea')) return;
 
-    if (!card || !el.matches('input,textarea')) return;
-    if (el.type === 'file' || el.type === 'checkbox' || el.type === 'radio') return;
-    if (String(el.value).trim()) saveProgress(card);
+    const card = el.closest('.scenario[data-scenario]');
+    if (!card || ['file', 'checkbox', 'radio'].includes(el.type)) return;
+    if (String(el.value).trim()) markInProgress(card);
   });
 
-  // Dropdowns, checkboxes, radio buttons and file selection
   document.addEventListener('change', event => {
-    const card = event.target.closest('.scenario[data-scenario]');
     const el = event.target;
+    if (!el.matches('input,select,textarea')) return;
 
-    if (!card || !el.matches('input,select,textarea')) return;
+    const card = el.closest('.scenario[data-scenario]');
+    if (!card) return;
 
     if (el.type === 'checkbox' || el.type === 'radio') {
       if (el.checked) saveProgress(card);
@@ -531,28 +655,87 @@ document.querySelectorAll('.scenario').forEach(card=>{
     }
   });
 
-  // Button-based scenarios
   document.addEventListener('click', event => {
     const card = event.target.closest('.scenario[data-scenario]');
-    const button = event.target.closest('button');
+    if (!card) return;
 
-    if (card && button && !button.disabled) {
+    const topic = card.dataset.topic;
+    const button = event.target.closest('button');
+    const link = event.target.closest('a');
+    if (button && topic !== 'Double click' && topic !== 'Hover menu') {
+      saveProgress(card);
+    } else if (link && topic === 'Same-page navigation') {
+      saveProgress(card);
+    } else if (topic === 'Nested component' && event.target.closest('.target')) {
+      saveProgress(card);
+    } else if (topic === 'Sortable data table' && event.target.closest('th')) {
+      saveProgress(card);
+    } else if (topic === 'Table row selection' && event.target.closest('tr')) {
+      saveProgress(card);
+    } else if (topic === 'Sortable list' && event.target.closest('li')) {
+      markInProgress(card);
+    }
+  });
+
+  document.addEventListener('dblclick', event => {
+    const card = event.target.closest('.scenario[data-topic="Double click"]');
+    if (card) saveProgress(card);
+  });
+
+  document.addEventListener('contextmenu', event => {
+    const card = event.target.closest('.scenario[data-topic="Right click"]');
+    if (card) saveProgress(card);
+  });
+
+  document.addEventListener('pointerover', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    if (!card) return;
+    if (card.dataset.topic === 'Hover menu' && event.target.closest('.hoverbox')) {
+      saveProgress(card);
+    } else if (card.dataset.topic === 'Tooltip' && event.target.closest('[title],[data-tooltip]')) {
       saveProgress(card);
     }
   });
 
-  // Form scenarios
-  document.addEventListener('submit', event => {
-    const card = event.target.closest('.scenario[data-scenario]');
+  document.addEventListener('focusin', event => {
+    const card = event.target.closest('.scenario[data-topic="Frame practice panel"]');
+    if (card && event.target.tagName === 'IFRAME') saveProgress(card);
+  });
+
+  document.addEventListener('focusout', event => {
+    const card = event.target.closest('.scenario[data-topic="Focus and blur"]');
     if (card) saveProgress(card);
   });
 
-  // Drag-and-drop scenarios
+  document.addEventListener('keyup', event => {
+    if (event.key === 'Unidentified') return;
+    const card = event.target.closest('.scenario[data-topic="Keyboard input"]');
+    if (card) saveProgress(card);
+  });
+
+  document.addEventListener('scroll', event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const card = target.closest('.scenario[data-topic="Scroll target"]');
+    if (card) saveProgress(card);
+  }, true);
+
+  document.addEventListener('pointerup', event => {
+    const card = event.target.closest('.scenario[data-topic="Resizable panel"]');
+    if (card && event.target.closest('.target')) saveProgress(card);
+  });
+
   document.addEventListener('drop', event => {
     const card = event.target.closest('.scenario[data-scenario]');
     if (card) saveProgress(card);
   });
 
+  document.addEventListener('submit', event => {
+    const card = event.target.closest('.scenario[data-scenario]');
+    if (card) saveProgress(card);
+  });
+
+  updateProgress();
   initializeProgress();
 })();
 
