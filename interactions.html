@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7fc"><title>Gesture Playground · Selenium Playground</title><link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/guard.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="index.html"><span class="brand-mark">S</span><span><b>SELENIUM</b><small>INTERACTION LAB</small></span></a>
+<div class="header-pill"><i></i> 60 hands-on scenarios</div>
+<nav><a class="" href="index.html"><span>01 · Forms</span></a><a class="" href="alerts.html"><span>02 · Browser</span></a><a class="" href="calendar.html"><span>03 · Widgets</span></a><a class="active" href="interactions.html"><span>04 · Actions</span></a><a class="" href="data.html"><span>05 · Data</span></a></nav>
+</div></header>
+<main>
+<section class="intro-hero hero-v3">
+<div class="hero-copy"><span class="kicker">AUTOMATION PRACTICE / ZONE 04</span><h1>Gesture Playground</h1><p>Trigger hover, click, drag, keyboard, scroll and dynamic DOM interactions.</p>
+<div class="hero-meta"><span><b>12</b> challenges</span><span><b>5</b> learning zones</span><span><b>60</b> total scenarios</span></div></div>
+<div class="hero-visual"><div class="hero-blob"></div><div class="hero-orbit"></div><div class="hero-device"><div class="device-top"><i></i><i></i><i></i><span>selenium-lab.dev</span></div><div class="device-lines"><b></b><b></b><b></b><b></b></div><div class="device-cursor">↖</div><div class="device-success">✓</div></div><span class="hero-spark spark-one">✦</span><span class="hero-spark spark-two">✧</span></div>
+</section>
+<div class="section-heading"><div><span class="kicker">PRACTICE MODULES</span><h2>Explore the interactions</h2><p>Use each control, watch its response, then automate the same steps with Selenium.</p></div><div class="page-count">ZONE 04 <b>/ 05</b></div></div>
+<section class="scenario-grid"><article class="scenario scenario-v0" data-scenario="37" data-topic="Hover menu">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-37.webp" alt="Hover menu practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>37 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">37</span>Hover menu</h3><span class="scenario-type">TRY IT</span></div><div class="hoverbox"><button>Hover here</button><div class="menu">Hidden menu revealed</div></div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v1" data-scenario="38" data-topic="Double click">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-38.webp" alt="Double click practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>38 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">38</span>Double click</h3><span class="scenario-type">TRY IT</span></div><button ondblclick="this.nextElementSibling.textContent='Double click detected'">Double-click me</button><div class="result"></div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v2" data-scenario="39" data-topic="Right click">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-39.webp" alt="Right click practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>39 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">39</span>Right click</h3><span class="scenario-type">TRY IT</span></div><div class="target" oncontextmenu="event.preventDefault();this.textContent='Right click captured'">Right-click here</div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v3" data-scenario="40" data-topic="Drag and drop">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-40.webp" alt="Drag and drop practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>40 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">40</span>Drag and drop</h3><span class="scenario-type">TRY IT</span></div><div class="drag-demo">
+              <div class="drag-instruction"><span class="drag-step">1</span> Drag the task card into the target area</div>
+              <div class="drag-workspace">
+                <div class="drag-source-wrap"><span class="drag-caption">DRAGGABLE ITEM</span><div id="dragItem" class="drag-source" draggable="true"><span class="drag-grip">⠿</span><span><b>Regression test</b><small>Move this task card</small></span><span class="drag-move">↗</span></div></div>
+                <div id="dropZone" class="drop-target"><span class="drop-target-icon">＋</span><b>Drop it here</b><small>Release to complete the action</small></div>
+              </div>
+              <div id="dragStatus" class="drag-status">Waiting for drag action</div>
+            </div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v4" data-scenario="41" data-topic="Sortable list">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-41.webp" alt="Sortable list practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>41 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">41</span>Sortable list</h3><span class="scenario-type">TRY IT</span></div><ol><li>First</li><li>Second</li><li>Third</li></ol>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v5" data-scenario="42" data-topic="Click counter">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-42.webp" alt="Click counter practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>42 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">42</span>Click counter</h3><span class="scenario-type">TRY IT</span></div><button data-action="counter" data-result="result42">Click counter</button><div id="result42" class="result">0</div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v0" data-scenario="43" data-topic="Keyboard input">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-43.webp" alt="Keyboard input practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>43 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">43</span>Keyboard input</h3><span class="scenario-type">TRY IT</span></div><input placeholder="Use sendKeys and Keys.ENTER">
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v1" data-scenario="44" data-topic="Scroll target">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-44.webp" alt="Scroll target practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>44 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">44</span>Scroll target</h3><span class="scenario-type">TRY IT</span></div><div style="height:100px;overflow:auto"><div style="height:150px"></div><b>Scroll target</b></div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v2" data-scenario="45" data-topic="Dynamic add element">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-45.webp" alt="Dynamic add element practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>45 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">45</span>Dynamic add element</h3><span class="scenario-type">TRY IT</span></div><button data-action="add">Add item</button><div id="dynamic"></div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v3" data-scenario="46" data-topic="Dynamic remove element">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-46.webp" alt="Dynamic remove element practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>46 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">46</span>Dynamic remove element</h3><span class="scenario-type">TRY IT</span></div><button data-action="remove">Remove last item</button>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v4" data-scenario="47" data-topic="Resizable panel">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-47.webp" alt="Resizable panel practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>47 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">47</span>Resizable panel</h3><span class="scenario-type">TRY IT</span></div><div class="target" style="resize:both;overflow:auto;width:180px">Resize this panel</div>
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article><article class="scenario scenario-v5" data-scenario="48" data-topic="Focus and blur">
+          <div class="scenario-art image-stage">
+            <img src="assets/scenarios/topic-48.webp" alt="Focus and blur practice illustration" loading="lazy">
+            <span class="scene-caption">SCENARIO VISUAL <b>48 / 60</b></span>
+          </div><div class="scenario-content"><div class="scenario-heading"><h3><span class="num">48</span>Focus and blur</h3><span class="scenario-type">TRY IT</span></div><input placeholder="Focus then blur" onfocus="this.style.borderColor='blue'" onblur="this.style.background='#eef3ff'">
+            <div class="live-feedback" aria-live="polite"><span class="feedback-dot"></span><span class="feedback-text">Waiting for your interaction</span></div>
+          </div>
+        </article></section>
+<div class="bottom-banner"><div><span class="kicker">KEEP EXPLORING</span><h2>One interaction at a time.</h2><p>Move to the next practice zone when you're ready.</p></div><a class="next-zone" href="data.html">Next practice zone <span>↗</span></a></div>
+</main><footer><span>SELENIUM INTERACTION LAB</span><span>Built for hands-on WebDriver practice · Runs locally</span></footer>
+<div class="action-toast" id="actionToast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

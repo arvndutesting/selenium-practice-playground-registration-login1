@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f7fb"><title>Welcome · Selenium Interaction Lab</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/auth.css"></head>
+<body class="auth-page">
+<main class="auth-shell">
+  <section class="auth-showcase">
+    <a class="auth-brand" href="auth.html"><span class="brand-mark">S</span><span><b>SELENIUM</b><small>INTERACTION LAB</small></span></a>
+    <div class="showcase-copy"><span class="auth-kicker">YOUR AUTOMATION PRACTICE SPACE</span><h1>Learn by doing.<br><em>Master Selenium.</em></h1><p>One account. Five learning zones. Sixty hands-on scenarios to explore at your own pace.</p>
+      <div class="showcase-stats"><div><b>60</b><span>Practice scenarios</span></div><div><b>05</b><span>Learning zones</span></div><div><b>∞</b><span>Ways to improve</span></div></div>
+    </div>
+    <div class="showcase-art"><div class="art-glow"></div><div class="art-window"><div class="art-bar"><i></i><i></i><i></i><span>selenium-lab.dev</span></div><div class="art-row wide"></div><div class="art-row"></div><div class="art-row short"></div><div class="art-check">✓</div></div><span class="art-star star-a">✦</span><span class="art-star star-b">✧</span></div>
+    <small class="showcase-foot">PRACTISE · EXPERIMENT · AUTOMATE</small>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-mobile-brand"><span class="brand-mark">S</span><b>SELENIUM INTERACTION LAB</b></div>
+      <div class="auth-tabs" role="tablist"><button class="auth-tab active" id="loginTab" type="button">Sign in</button><button class="auth-tab" id="registerTab" type="button">Create account</button></div>
+      <div id="loginView">
+        <span class="auth-eyebrow">WELCOME BACK</span><h2>Sign in to continue</h2><p class="auth-sub">Your 60 practice scenarios are waiting.</p>
+        <form id="loginForm">
+          <label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
+          <label for="loginPassword">Password</label><div class="password-wrap"><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" class="show-password" data-toggle="loginPassword">Show</button></div>
+          <button class="auth-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <p class="auth-switch">New here? <button type="button" data-switch="register">Create an account</button></p>
+      </div>
+      <div id="registerView" hidden>
+        <span class="auth-eyebrow">GET STARTED FOR FREE</span><h2>Create your account</h2><p class="auth-sub">Register once to unlock all five practice zones.</p>
+        <form id="registerForm">
+          <label for="fullName">Full name</label><input id="fullName" type="text" placeholder="Your name" autocomplete="name" minlength="2" required>
+          <label for="registerEmail">Email address</label><input id="registerEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
+          <label for="registerPassword">Create password</label><div class="password-wrap"><input id="registerPassword" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required><button type="button" class="show-password" data-toggle="registerPassword">Show</button></div>
+          <label class="terms-check"><input type="checkbox" required> <span>I agree to use this practice lab responsibly.</span></label>
+          <button class="auth-submit" type="submit">Create account <span>→</span></button>
+        </form>
+        <p class="auth-switch">Already registered? <button type="button" data-switch="login">Sign in</button></p>
+      </div>
+      <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+      <div class="auth-security"><span>✦</span> Your practice space, all in one place</div>
+    </div>
+    <footer class="auth-footer">© <span id="year"></span> Selenium Interaction Lab</footer>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+
+</body></html>
